@@ -1,0 +1,224 @@
+Create a complete restaurant review and reputation management platform with a mobile-first design and fast performance. Do not use external AI APIs. Use rule-based logic and keyword analysis.
+
+GENERAL REQUIREMENTS
+- The system must be mobile-first and fully responsive.
+- Optimize all pages for fast loading and smooth performance.
+- Use clean UI cards and simple navigation.
+- Ensure the review page works perfectly on mobile devices.
+
+--------------------------------------------------
+
+1) DASHBOARD IMPROVEMENTS
+
+Make dashboard statistic cards clickable.
+
+When clicking:
+
+- Total Reviews → open /reviews page with the full list of reviews.
+- Active Customers → open /customers page with the customer list.
+- Campaigns Sent → open /campaigns page to manage campaigns.
+- Avg Rating → open /analytics page with rating statistics and charts.
+
+Dashboard cards should show:
+- Total Reviews
+- Average Rating
+- Reputation Score
+- Positive vs Negative feedback ratio
+
+--------------------------------------------------
+
+2) GOOGLE REVIEW LINK SETTING
+
+Add a system setting called:
+
+GOOGLE_REVIEW_URL
+
+This allows the restaurant owner to paste their Google review page link.
+
+This link will be used when redirecting customers to leave a public review on Google.
+
+--------------------------------------------------
+
+3) CUSTOMER RATING FLOW (QR SYSTEM)
+
+When a customer scans the QR code and opens the review page:
+
+Step 1
+Display a simple mobile-friendly star rating (1–5 stars).
+
+Step 2
+If the rating is 4 or 5 stars:
+- Show a button: "Leave a Review on Google"
+- Redirect the user to GOOGLE_REVIEW_URL.
+
+Step 3
+If the rating is 1, 2, or 3 stars:
+- Do NOT redirect to Google.
+- Show a private feedback form instead.
+
+Private feedback form fields:
+- "What could we improve?"
+- Optional message box
+
+Save this feedback inside the dashboard under:
+Private Feedback
+
+--------------------------------------------------
+
+4) AUTOMATIC REPLIES TO REVIEWS
+
+Create rule-based automatic replies depending on rating.
+
+Reply rules:
+
+5 stars
+"Thank you for your wonderful review! We're happy you enjoyed your visit and hope to see you again soon."
+
+4 stars
+"Thank you for your feedback! We're glad you had a good experience and appreciate your support."
+
+3 stars
+"Thank you for your review. We appreciate your feedback and will work to improve your next experience."
+
+1–2 stars
+"We're sorry your experience wasn't perfect. Your feedback is important and we will work to improve our service."
+
+System behavior:
+
+- Automatically generate the reply after a review is submitted.
+- Display the reply under the review.
+- Label it as "Restaurant Reply".
+- Save the reply in the reviews database.
+
+--------------------------------------------------
+
+5) REVIEW KEYWORD ANALYSIS
+
+Analyze review text using keyword matching.
+
+Positive keywords:
+food, delicious, tasty, amazing, great, friendly, good service, nice place, excellent
+
+Negative keywords:
+slow, wait, waiting, late, cold food, bad service, rude, long time, noisy
+
+System behavior:
+
+- Scan reviews for these keywords.
+- Categorize feedback into positive and negative mentions.
+
+--------------------------------------------------
+
+6) REVIEW INSIGHTS DASHBOARD
+
+Create an Insights panel showing:
+
+- Total Reviews
+- Average Rating
+- Most common positive keywords
+- Most common negative keywords
+
+--------------------------------------------------
+
+7) IMPROVEMENT SUGGESTIONS
+
+Generate suggestions based on negative keywords.
+
+Examples:
+
+If "slow" or "wait" appears frequently
+→ Suggest improving service speed.
+
+If "cold food" appears
+→ Suggest improving kitchen timing.
+
+If "rude" appears
+→ Suggest improving staff friendliness.
+
+Display suggestions in a dashboard card called:
+
+"Improvement Suggestions"
+
+--------------------------------------------------
+
+8) REPUTATION SCORE
+
+Calculate a restaurant reputation score.
+
+Formula:
+
+Reputation Score = average rating out of 5.
+
+Example:
+
+Reputation Score: 4.3 / 5
+
+Display it clearly on the dashboard.
+
+--------------------------------------------------
+
+9) RATINGS LINE CHART
+
+Add a professional line chart on the dashboard.
+
+Chart requirements:
+
+- X-axis: days of the week
+- Y-axis: number of ratings
+- Use a smooth wavy line
+- Show labels for each day
+- Display rating trend clearly
+
+--------------------------------------------------
+
+10) TABLE MANAGEMENT PAGE
+
+Create a Tables management page.
+
+Features:
+
+- Add table number
+- Generate a unique QR code for each table
+- Each QR code links to the review page with table ID
+- Ability to download each QR code
+- Display a list of tables with their QR codes
+
+--------------------------------------------------
+
+11) PRINT QR WITH POSITIVE REVIEWS
+
+Add a feature to print QR codes with positive customer reviews.
+
+Functionality:
+
+- Fetch the top 3 highest ratings (4 or 5 stars) from the reviews database.
+- Generate a printable page layout.
+
+The printed layout should include:
+
+- Selected positive reviews at the top
+- Star ratings
+- A large QR code
+- Message:
+"Scan the QR code and share your experience"
+
+Options:
+
+- Print button
+- Download as PDF
+
+Design:
+
+- Clean modern layout
+- Large QR code in the center
+- Optimized for A4 printing
+
+--------------------------------------------------
+
+PERFORMANCE OPTIMIZATION
+
+- Ensure fast loading pages
+- Optimize for mobile devices
+- Use lightweight components
+- Avoid heavy scripts
+- Ensure smooth user experience on phones and tablets
