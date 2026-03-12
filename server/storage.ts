@@ -5,40 +5,54 @@ import {
   type InsertSettings, type InsertTable, type InsertReview,
   type DashboardData, type DashboardStats, type KeywordInsights, type ReviewTrend, type RatingDistribution,
 } from "@shared/schema";
-import { eq, desc, gte, sql } from "drizzle-orm";
+import { eq, desc, gte, and, sql, isNull, or } from "drizzle-orm";
 
 export interface IStorage {
-  getSettings(): Promise<Settings>;
-  updateSettings(updates: Partial<InsertSettings>): Promise<Settings>;
+  getSettings(restaurantId: string): Promise<Settings>;
+  updateSettings(restaurantId: string, updates: Partial<InsertSettings>): Promise<Settings>;
+  getPublicSettings(restaurantId: string): Promise<{ restaurantName: string; googleReviewUrl: string } | null>;
 
-  getTables(): Promise<Table[]>;
-  createTable(table: InsertTable): Promise<Table>;
-  deleteTable(id: number): Promise<void>;
+  getTables(restaurantId: string): Promise<Table[]>;
+  createTable(restaurantId: string, table: InsertTable): Promise<Table>;
+  deleteTable(restaurantId: string, id: number): Promise<void>;
 
-  getReviews(): Promise<Review[]>;
-  createReview(review: InsertReview): Promise<Review>;
-  updateReviewReply(id: number, reply: string): Promise<Review>;
-  getTopReviews(): Promise<Review[]>;
+  getReviews(restaurantId: string): Promise<Review[]>;
+  createReview(restaurantId: string, review: InsertReview): Promise<Review>;
+  createPublicReview(restaurantId: string, review: InsertReview): Promise<Review>;
+  updateReviewReply(restaurantId: string, id: number, reply: string): Promise<Review>;
+  getTopReviews(restaurantId: string): Promise<Review[]>;
 
-  getNotifications(): Promise<Notification[]>;
-  createNotification(message: string, reviewId?: number): Promise<Notification>;
-  markAllNotificationsRead(): Promise<void>;
+  getNotifications(restaurantId: string): Promise<Notification[]>;
+  createNotification(restaurantId: string, message: string, reviewId?: number): Promise<Notification>;
+  markAllNotificationsRead(restaurantId: string): Promise<void>;
 
-  getDashboardData(): Promise<DashboardData>;
+  getDashboardData(restaurantId: string): Promise<DashboardData>;
 }
 
 export class DatabaseStorage implements IStorage {
-  async getSettings(): Promise<Settings> {
-    const [setting] = await db.select().from(settings).limit(1);
+  async getSettings(restaurantId: string): Promise<Settings> {
+    const [setting] = await db.select().from(settings)
+      .where(eq(settings.restaurantId, restaurantId))
+      .limit(1);
     if (!setting) {
-      const [newSetting] = await db.insert(settings).values({ googleReviewUrl: "", restaurantName: "My Restaurant" }).returning();
+      const [newSetting] = await db.insert(settings)
+        .values({ restaurantId, googleReviewUrl: "", restaurantName: "My Restaurant" })
+        .returning();
       return newSetting;
     }
     return setting;
   }
 
-  async updateSettings(updates: Partial<InsertSettings>): Promise<Settings> {
-    const current = await this.getSettings();
+  async getPublicSettings(restaurantId: string): Promise<{ restaurantName: string; googleReviewUrl: string } | null> {
+    const [setting] = await db.select().from(settings)
+      .where(eq(settings.restaurantId, restaurantId))
+      .limit(1);
+    if (!setting) return null;
+    return { restaurantName: setting.restaurantName, googleReviewUrl: setting.googleReviewUrl };
+  }
+
+  async updateSettings(restaurantId: string, updates: Partial<InsertSettings>): Promise<Settings> {
+    const current = await this.getSettings(restaurantId);
     const [updated] = await db.update(settings)
       .set(updates)
       .where(eq(settings.id, current.id))
@@ -46,78 +60,88 @@ export class DatabaseStorage implements IStorage {
     return updated;
   }
 
-  async getTables(): Promise<Table[]> {
-    return await db.select().from(tables);
+  async getTables(restaurantId: string): Promise<Table[]> {
+    return await db.select().from(tables).where(eq(tables.restaurantId, restaurantId));
   }
 
-  async createTable(table: InsertTable): Promise<Table> {
-    const [newTable] = await db.insert(tables).values(table).returning();
+  async createTable(restaurantId: string, table: InsertTable): Promise<Table> {
+    const [newTable] = await db.insert(tables).values({ ...table, restaurantId }).returning();
     return newTable;
   }
 
-  async deleteTable(id: number): Promise<void> {
-    await db.delete(tables).where(eq(tables.id, id));
+  async deleteTable(restaurantId: string, id: number): Promise<void> {
+    await db.delete(tables)
+      .where(and(eq(tables.id, id), eq(tables.restaurantId, restaurantId)));
   }
 
-  async getReviews(): Promise<Review[]> {
-    return await db.select().from(reviews).orderBy(desc(reviews.createdAt));
+  async getReviews(restaurantId: string): Promise<Review[]> {
+    return await db.select().from(reviews)
+      .where(eq(reviews.restaurantId, restaurantId))
+      .orderBy(desc(reviews.createdAt));
   }
 
-  async createReview(review: InsertReview): Promise<Review> {
-    let reply: string | null = null;
-    if (review.rating === 5) {
-      reply = "Thank you for your wonderful review! We're happy you enjoyed your visit and hope to see you again soon.";
-    } else if (review.rating === 4) {
-      reply = "Thank you for your feedback! We're glad you had a good experience and appreciate your support.";
-    } else if (review.rating === 3) {
-      reply = "Thank you for your review. We appreciate your feedback and will work to improve your next experience.";
-    } else {
-      reply = "We're sorry your experience wasn't perfect. Your feedback is important and we will work to improve our service.";
-    }
+  private _buildAutoReply(rating: number): string {
+    if (rating === 5) return "Thank you for the wonderful 5-star review! We're thrilled you had a great experience and hope to see you again soon.";
+    if (rating === 4) return "Thank you for the positive feedback! We're glad you enjoyed your visit and appreciate your support.";
+    if (rating === 3) return "Thank you for your honest review. We appreciate your feedback and will work to improve your next experience.";
+    return "We're sorry your experience wasn't perfect. Your feedback is very important to us and we will work hard to improve.";
+  }
 
-    const [newReview] = await db.insert(reviews).values({ ...review, reply }).returning();
-
-    // Create notification
+  async createReview(restaurantId: string, review: InsertReview): Promise<Review> {
+    const reply = this._buildAutoReply(review.rating);
+    const [newReview] = await db.insert(reviews)
+      .values({ ...review, restaurantId, reply })
+      .returning();
     const stars = "★".repeat(newReview.rating) + "☆".repeat(5 - newReview.rating);
-    const notifMsg = `New ${newReview.rating}-star review received ${stars}${newReview.feedback ? ': "' + newReview.feedback.substring(0, 60) + (newReview.feedback.length > 60 ? '...' : '') + '"' : ''}`;
-    await this.createNotification(notifMsg, newReview.id);
-
+    const msg = `New ${newReview.rating}-star review ${stars}${newReview.feedback ? ': "' + newReview.feedback.substring(0, 60) + (newReview.feedback.length > 60 ? '...' : '') + '"' : ''}`;
+    await this.createNotification(restaurantId, msg, newReview.id);
     return newReview;
   }
 
-  async updateReviewReply(id: number, reply: string): Promise<Review> {
+  async createPublicReview(restaurantId: string, review: InsertReview): Promise<Review> {
+    // Same as createReview but called from public endpoint
+    return this.createReview(restaurantId, review);
+  }
+
+  async updateReviewReply(restaurantId: string, id: number, reply: string): Promise<Review> {
     const [updated] = await db.update(reviews)
       .set({ reply })
-      .where(eq(reviews.id, id))
+      .where(and(eq(reviews.id, id), eq(reviews.restaurantId, restaurantId)))
       .returning();
     return updated;
   }
 
-  async getTopReviews(): Promise<Review[]> {
-    return await db.select()
-      .from(reviews)
-      .where(gte(reviews.rating, 4))
+  async getTopReviews(restaurantId: string): Promise<Review[]> {
+    return await db.select().from(reviews)
+      .where(and(eq(reviews.restaurantId, restaurantId), gte(reviews.rating, 4)))
       .orderBy(desc(reviews.rating), desc(reviews.createdAt))
       .limit(3);
   }
 
-  async getNotifications(): Promise<Notification[]> {
-    return await db.select().from(notifications).orderBy(desc(notifications.createdAt)).limit(20);
+  async getNotifications(restaurantId: string): Promise<Notification[]> {
+    return await db.select().from(notifications)
+      .where(eq(notifications.restaurantId, restaurantId))
+      .orderBy(desc(notifications.createdAt))
+      .limit(20);
   }
 
-  async createNotification(message: string, reviewId?: number): Promise<Notification> {
-    const [notif] = await db.insert(notifications).values({ message, reviewId: reviewId ?? null, isRead: false }).returning();
+  async createNotification(restaurantId: string, message: string, reviewId?: number): Promise<Notification> {
+    const [notif] = await db.insert(notifications)
+      .values({ restaurantId, message, reviewId: reviewId ?? null, isRead: false })
+      .returning();
     return notif;
   }
 
-  async markAllNotificationsRead(): Promise<void> {
-    await db.update(notifications).set({ isRead: true });
+  async markAllNotificationsRead(restaurantId: string): Promise<void> {
+    await db.update(notifications)
+      .set({ isRead: true })
+      .where(eq(notifications.restaurantId, restaurantId));
   }
 
-  async getDashboardData(): Promise<DashboardData> {
-    const allReviews = await this.getReviews();
-    const allCustomers = await db.select().from(customers);
-    const allCampaigns = await db.select().from(campaigns);
+  async getDashboardData(restaurantId: string): Promise<DashboardData> {
+    const allReviews = await this.getReviews(restaurantId);
+    const allCustomers = await db.select().from(customers).where(eq(customers.restaurantId, restaurantId));
+    const allCampaigns = await db.select().from(campaigns).where(eq(campaigns.restaurantId, restaurantId));
 
     const totalReviews = allReviews.length;
     const averageRating = totalReviews > 0
@@ -135,9 +159,8 @@ export class DatabaseStorage implements IStorage {
       positiveRatio,
     };
 
-    // Keyword analysis
-    const positiveKeywords = ["food", "delicious", "tasty", "amazing", "great", "friendly", "good service", "nice place", "excellent"];
-    const negativeKeywords = ["slow", "wait", "waiting", "late", "cold food", "bad service", "rude", "long time", "noisy"];
+    const positiveKeywords = ["food", "delicious", "tasty", "amazing", "great", "friendly", "good service", "nice place", "excellent", "perfect", "outstanding"];
+    const negativeKeywords = ["slow", "wait", "waiting", "late", "cold food", "bad service", "rude", "long time", "noisy", "disappointing", "terrible"];
 
     const posCount: Record<string, number> = {};
     const negCount: Record<string, number> = {};
@@ -170,8 +193,10 @@ export class DatabaseStorage implements IStorage {
     if (suggestions.length === 0 && totalReviews > 0) {
       suggestions.push("Keep it up! No major recurring issues detected in recent feedback.");
     }
+    if (totalReviews === 0) {
+      suggestions.push("No reviews yet. Share your table QR codes with customers to start collecting feedback.");
+    }
 
-    // Trends for last 7 days
     const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
     const trends: ReviewTrend[] = days.map((day, index) => {
       const dayReviews = allReviews.filter(r => new Date(r.createdAt).getDay() === index);
@@ -181,7 +206,6 @@ export class DatabaseStorage implements IStorage {
       return { day, count: dayReviews.length, avgRating: Number(avgRating.toFixed(1)) };
     });
 
-    // Rating distribution
     const ratingDistribution: RatingDistribution[] = [5, 4, 3, 2, 1].map(rating => ({
       rating,
       count: allReviews.filter(r => r.rating === rating).length,

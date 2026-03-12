@@ -1,86 +1,182 @@
-import { useTopReviews } from "@/hooks/use-reviews";
+import { useTables } from "@/hooks/use-tables";
 import { useSettings } from "@/hooks/use-settings";
+import { useAuth } from "@/hooks/use-auth";
 import { QRCodeCanvas } from "qrcode.react";
-import { Printer, Star } from "lucide-react";
+import { Printer, Star, QrCode, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 
-export default function PrintView() {
-  const { data: topReviews } = useTopReviews();
-  const { data: settings } = useSettings();
-  
-  const origin = typeof window !== "undefined" ? window.location.origin : "";
-  const generalQrUrl = `${origin}/review`;
+function PrintCard({ table, restaurantId, restaurantName, origin }: {
+  table: any;
+  restaurantId: string;
+  restaurantName: string;
+  origin: string;
+}) {
+  const qrUrl = `${origin}/r/${restaurantId}/${table.id}`;
+
+  const handleDownload = () => {
+    const canvas = document.getElementById(`print-qr-${table.id}`) as HTMLCanvasElement;
+    if (!canvas) return;
+    const link = document.createElement("a");
+    link.download = `${restaurantName.replace(/\s+/g, '-')}-table-${table.tableNumber}-qr.png`;
+    link.href = canvas.toDataURL("image/png");
+    link.click();
+  };
 
   return (
-    <div className="min-h-screen bg-gray-100 p-8 flex flex-col items-center">
-      <div className="w-full max-w-4xl flex justify-between items-center mb-8 no-print">
-        <div>
-          <h1 className="text-2xl font-bold font-display">Print Center</h1>
-          <p className="text-muted-foreground">Print this poster to place at your entrance or front desk.</p>
+    <div
+      className="bg-white border border-border/40 rounded-2xl overflow-hidden shadow-soft"
+      data-testid={`print-card-${table.id}`}
+    >
+      {/* Printable content */}
+      <div className="p-6 text-center">
+        <div className="mb-1">
+          <span className="text-xs font-semibold text-muted-foreground uppercase tracking-widest">
+            {restaurantName}
+          </span>
         </div>
-        <Button 
-          onClick={() => window.print()}
-          className="bg-primary hover:bg-primary/90 text-white shadow-lg rounded-xl"
-        >
-          <Printer className="w-5 h-5 mr-2" /> Print Poster
-        </Button>
-      </div>
+        <h3 className="text-xl font-display font-bold text-foreground mb-4">
+          Table {table.tableNumber}
+        </h3>
 
-      {/* A4 Document Area */}
-      <div className="w-[210mm] min-h-[297mm] bg-white shadow-2xl p-16 print:shadow-none print:p-8 flex flex-col justify-between border border-border/30">
-        
-        {/* Header */}
-        <div className="text-center space-y-6">
-          <div className="w-24 h-24 mx-auto bg-gradient-primary rounded-3xl flex items-center justify-center text-white shadow-xl">
-            <Star className="w-12 h-12 fill-current" />
-          </div>
-          <h1 className="text-5xl font-display font-extrabold text-gray-900 tracking-tight">
-            We value your feedback!
-          </h1>
-          <p className="text-2xl text-gray-500 font-medium">
-            Scan the QR code below to share your experience with us.
-          </p>
-        </div>
-
-        {/* QR Code Section */}
-        <div className="flex-1 flex flex-col items-center justify-center py-16">
-          <div className="p-8 border-4 border-dashed border-primary/30 rounded-[3rem] bg-primary/5">
-            <QRCodeCanvas 
-              value={generalQrUrl} 
-              size={300}
+        {/* QR Code */}
+        <div className="flex justify-center mb-4">
+          <div className="p-3 border-2 border-dashed border-primary/25 rounded-2xl bg-primary/3">
+            <QRCodeCanvas
+              id={`print-qr-${table.id}`}
+              value={qrUrl}
+              size={160}
               level="H"
-              fgColor="#1e1b4b" // very dark purple
+              fgColor="#1e1b4b"
             />
           </div>
-          <p className="mt-8 text-xl font-bold text-primary tracking-widest uppercase">
-            Point your camera here
-          </p>
         </div>
 
-        {/* Social Proof (Top Reviews) */}
-        {topReviews && topReviews.length > 0 && (
-          <div className="mt-auto border-t-2 border-gray-100 pt-12">
-            <h3 className="text-center text-xl font-bold text-gray-400 uppercase tracking-widest mb-8">
-              See what others are saying
-            </h3>
-            <div className="grid grid-cols-2 gap-8">
-              {topReviews.slice(0, 2).map((review, i) => (
-                <div key={i} className="bg-gray-50 p-6 rounded-2xl relative">
-                  <div className="text-4xl text-primary/20 absolute top-4 left-4 font-serif">"</div>
-                  <div className="flex text-yellow-400 mb-3 relative z-10">
-                    {[...Array(5)].map((_, j) => (
-                      <Star key={j} className="w-5 h-5 fill-current" />
-                    ))}
-                  </div>
-                  <p className="text-gray-700 italic font-medium relative z-10 text-lg leading-snug">
-                    {review.feedback}
-                  </p>
-                </div>
-              ))}
-            </div>
+        <div className="space-y-1">
+          <p className="text-sm font-semibold text-foreground">We value your feedback!</p>
+          <p className="text-xs text-muted-foreground leading-relaxed">
+            Scan the QR code below to rate your experience and help us serve you better.
+          </p>
+        </div>
+        <div className="flex justify-center mt-3">
+          {[...Array(5)].map((_, i) => (
+            <Star key={i} className="w-4 h-4 fill-yellow-400 text-yellow-400" />
+          ))}
+        </div>
+      </div>
+
+      {/* Actions */}
+      <div className="px-4 pb-4 flex gap-2 border-t border-border/30 pt-4">
+        <Button
+          size="sm"
+          variant="secondary"
+          className="flex-1 rounded-xl text-xs bg-primary/10 text-primary hover:bg-primary/20"
+          onClick={handleDownload}
+          data-testid={`button-download-print-${table.id}`}
+        >
+          <Download className="w-3.5 h-3.5 mr-1.5" /> Download PNG
+        </Button>
+        <Button
+          size="sm"
+          variant="secondary"
+          className="flex-1 rounded-xl text-xs"
+          onClick={() => window.print()}
+          data-testid={`button-print-all`}
+        >
+          <Printer className="w-3.5 h-3.5 mr-1.5" /> Print All
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+export default function PrintCenter() {
+  const { data: tables, isLoading } = useTables();
+  const { data: settings } = useSettings();
+  const { data: user } = useAuth();
+
+  const restaurantId = user?.restaurantId || user?.id || "";
+  const restaurantName = settings?.restaurantName || "Our Restaurant";
+  const origin = typeof window !== "undefined" ? window.location.origin : "";
+
+  if (isLoading) {
+    return (
+      <div className="p-6 lg:p-8 max-w-7xl mx-auto space-y-6">
+        <Skeleton className="h-8 w-64 mb-4" />
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-5">
+          {[1, 2, 3].map(i => <Skeleton key={i} className="h-80 rounded-2xl" />)}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <>
+      {/* Print styles */}
+      <style>{`
+        @media print {
+          body * { visibility: hidden; }
+          #print-area, #print-area * { visibility: visible; }
+          #print-area { position: fixed; top: 0; left: 0; width: 100%; }
+          .no-print { display: none !important; }
+          .print-card { page-break-inside: avoid; }
+        }
+      `}</style>
+
+      <div className="p-6 lg:p-8 max-w-7xl mx-auto space-y-6 animate-in fade-in duration-500">
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 no-print">
+          <div>
+            <h1 className="text-2xl lg:text-3xl font-display font-bold text-foreground">Print Center</h1>
+            <p className="text-muted-foreground mt-0.5 text-sm">
+              Download or print QR cards for each table. Place them at your tables.
+            </p>
+          </div>
+          <Button
+            onClick={() => window.print()}
+            className="rounded-xl gap-2 shadow-md shadow-primary/20 no-print"
+            data-testid="button-print-all"
+          >
+            <Printer className="w-4 h-4" /> Print All Cards
+          </Button>
+        </div>
+
+        {/* Info bar */}
+        <div className="bg-primary/5 border border-primary/15 rounded-2xl p-4 flex items-start gap-3 no-print">
+          <QrCode className="w-5 h-5 text-primary shrink-0 mt-0.5" />
+          <div>
+            <p className="text-sm font-semibold text-foreground">How to use</p>
+            <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">
+              Download or print each card and place it at the corresponding table. Customers scan the QR code with their phone to rate their experience. 4–5 star reviews redirect to Google; 1–3 star reviews are collected privately.
+            </p>
+          </div>
+        </div>
+
+        {!tables || tables.length === 0 ? (
+          <div className="bg-white border-2 border-dashed border-border/60 rounded-3xl p-12 text-center flex flex-col items-center">
+            <QrCode className="w-12 h-12 text-muted-foreground mb-3 opacity-30" />
+            <h3 className="text-lg font-semibold mb-2">No tables yet</h3>
+            <p className="text-muted-foreground text-sm mb-4">
+              Add tables in the Tables & QR page first.
+            </p>
+            <Button variant="outline" asChild className="rounded-xl">
+              <a href="/dashboard/tables">Go to Tables</a>
+            </Button>
+          </div>
+        ) : (
+          <div id="print-area" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            {tables.map((table: any) => (
+              <div key={table.id} className="print-card">
+                <PrintCard
+                  table={table}
+                  restaurantId={restaurantId}
+                  restaurantName={restaurantName}
+                  origin={origin}
+                />
+              </div>
+            ))}
           </div>
         )}
       </div>
-    </div>
+    </>
   );
 }

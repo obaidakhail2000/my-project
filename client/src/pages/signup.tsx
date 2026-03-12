@@ -27,7 +27,7 @@ export default function Signup() {
     }
     try {
       await signup.mutateAsync({ username, password });
-      setLocation("/");
+      setLocation("/dashboard");
     } catch (err: any) {
       toast({ title: "Signup failed", description: err.message, variant: "destructive" });
     }

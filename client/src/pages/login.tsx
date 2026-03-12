@@ -18,7 +18,7 @@ export default function Login() {
     e.preventDefault();
     try {
       await login.mutateAsync({ username, password });
-      setLocation("/");
+      setLocation("/dashboard");
     } catch (err: any) {
       toast({ title: "Login failed", description: err.message, variant: "destructive" });
     }

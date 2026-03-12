@@ -10,7 +10,7 @@ import Dashboard from "@/pages/dashboard";
 import Tables from "@/pages/tables";
 import ReviewsList from "@/pages/reviews";
 import ReviewFlow from "@/pages/review-flow";
-import PrintView from "@/pages/print-view";
+import PrintCenter from "@/pages/print-view";
 import Settings from "@/pages/settings";
 import Analytics from "@/pages/analytics";
 import Login from "@/pages/login";
@@ -33,38 +33,53 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
     );
   }
 
-  if (!user) {
-    return <Redirect to="/login" />;
-  }
-
+  if (!user) return <Redirect to="/login" />;
   return <>{children}</>;
+}
+
+function DashboardRoutes() {
+  return (
+    <ProtectedRoute>
+      <DashboardLayout>
+        <Switch>
+          <Route path="/dashboard" component={Dashboard} />
+          <Route path="/dashboard/reviews" component={ReviewsList} />
+          <Route path="/dashboard/analytics" component={Analytics} />
+          <Route path="/dashboard/tables" component={Tables} />
+          <Route path="/dashboard/print" component={PrintCenter} />
+          <Route path="/dashboard/settings" component={Settings} />
+          <Route component={NotFound} />
+        </Switch>
+      </DashboardLayout>
+    </ProtectedRoute>
+  );
 }
 
 function Router() {
   return (
     <Switch>
-      {/* Public routes — no layout */}
+      {/* Auth pages */}
       <Route path="/login" component={Login} />
       <Route path="/signup" component={Signup} />
-      <Route path="/review" component={ReviewFlow} />
-      <Route path="/review/:tableId" component={ReviewFlow} />
-      <Route path="/print" component={PrintView} />
 
-      {/* Protected dashboard routes */}
-      <Route>
-        <ProtectedRoute>
-          <DashboardLayout>
-            <Switch>
-              <Route path="/" component={Dashboard} />
-              <Route path="/reviews" component={ReviewsList} />
-              <Route path="/analytics" component={Analytics} />
-              <Route path="/tables" component={Tables} />
-              <Route path="/settings" component={Settings} />
-              <Route component={NotFound} />
-            </Switch>
-          </DashboardLayout>
-        </ProtectedRoute>
+      {/* Public customer review page */}
+      <Route path="/r/:restaurantId/:tableId" component={ReviewFlow} />
+
+      {/* Legacy redirect */}
+      <Route path="/review/:tableId">
+        {(params) => <Redirect to={`/r/legacy/${params.tableId}`} />}
       </Route>
+
+      {/* Root redirect */}
+      <Route path="/">
+        <Redirect to="/dashboard" />
+      </Route>
+
+      {/* All dashboard routes */}
+      <Route path="/dashboard/:rest*" component={DashboardRoutes} />
+      <Route path="/dashboard" component={DashboardRoutes} />
+
+      <Route component={NotFound} />
     </Switch>
   );
 }

@@ -7,7 +7,7 @@ export function useAuth() {
     queryFn: async () => {
       const res = await fetch(api.auth.me.path, { credentials: "include" });
       if (!res.ok) return null;
-      return res.json() as Promise<{ id: string; username: string } | null>;
+      return res.json() as Promise<{ id: string; username: string; restaurantId: string } | null>;
     },
     staleTime: 5 * 60 * 1000,
     retry: false,

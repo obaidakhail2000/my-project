@@ -2,14 +2,43 @@ import { z } from 'zod';
 import { insertReviewSchema, insertSettingsSchema, insertTableSchema, settings, tables, reviews, users } from './schema';
 
 export const errorSchemas = {
-  validation: z.object({
-    message: z.string(),
-    field: z.string().optional(),
-  }),
+  validation: z.object({ message: z.string(), field: z.string().optional() }),
   notFound: z.object({ message: z.string() }),
   internal: z.object({ message: z.string() }),
   unauthorized: z.object({ message: z.string() }),
 };
+
+const settingsShape = z.object({
+  id: z.number(),
+  restaurantId: z.string().nullable(),
+  googleReviewUrl: z.string(),
+  restaurantName: z.string(),
+});
+
+const tableShape = z.object({
+  id: z.number(),
+  restaurantId: z.string().nullable(),
+  tableNumber: z.string(),
+});
+
+const reviewShape = z.object({
+  id: z.number(),
+  restaurantId: z.string().nullable(),
+  tableId: z.number().nullable(),
+  rating: z.number(),
+  feedback: z.string().nullable(),
+  reply: z.string().nullable(),
+  createdAt: z.string().or(z.date()),
+});
+
+const notificationShape = z.object({
+  id: z.number(),
+  restaurantId: z.string().nullable(),
+  message: z.string(),
+  isRead: z.boolean().nullable(),
+  reviewId: z.number().nullable(),
+  createdAt: z.string().or(z.date()),
+});
 
 export const api = {
   auth: {
@@ -17,7 +46,7 @@ export const api = {
       method: 'GET' as const,
       path: '/api/auth/me' as const,
       responses: {
-        200: z.object({ id: z.string(), username: z.string() }).nullable(),
+        200: z.object({ id: z.string(), username: z.string(), restaurantId: z.string() }).nullable(),
       },
     },
     login: {
@@ -25,7 +54,7 @@ export const api = {
       path: '/api/auth/login' as const,
       input: z.object({ username: z.string().min(1), password: z.string().min(1) }),
       responses: {
-        200: z.object({ id: z.string(), username: z.string() }),
+        200: z.object({ id: z.string(), username: z.string(), restaurantId: z.string() }),
         401: errorSchemas.unauthorized,
       },
     },
@@ -34,16 +63,14 @@ export const api = {
       path: '/api/auth/signup' as const,
       input: z.object({ username: z.string().min(3), password: z.string().min(6) }),
       responses: {
-        201: z.object({ id: z.string(), username: z.string() }),
+        201: z.object({ id: z.string(), username: z.string(), restaurantId: z.string() }),
         400: errorSchemas.validation,
       },
     },
     logout: {
       method: 'POST' as const,
       path: '/api/auth/logout' as const,
-      responses: {
-        200: z.object({ message: z.string() }),
-      },
+      responses: { 200: z.object({ message: z.string() }) },
     },
   },
   dashboard: {
@@ -75,72 +102,57 @@ export const api = {
     get: {
       method: 'GET' as const,
       path: '/api/settings' as const,
-      responses: { 200: z.custom<typeof settings.$inferSelect>() },
+      responses: { 200: settingsShape },
     },
     update: {
       method: 'PUT' as const,
       path: '/api/settings' as const,
       input: insertSettingsSchema.partial(),
-      responses: {
-        200: z.custom<typeof settings.$inferSelect>(),
-        400: errorSchemas.validation,
-      },
+      responses: { 200: settingsShape, 400: errorSchemas.validation },
     },
   },
   tables: {
     list: {
       method: 'GET' as const,
       path: '/api/tables' as const,
-      responses: { 200: z.array(z.custom<typeof tables.$inferSelect>()) },
+      responses: { 200: z.array(tableShape) },
     },
     create: {
       method: 'POST' as const,
       path: '/api/tables' as const,
       input: insertTableSchema,
-      responses: {
-        201: z.custom<typeof tables.$inferSelect>(),
-        400: errorSchemas.validation,
-      },
+      responses: { 201: tableShape, 400: errorSchemas.validation },
     },
     delete: {
       method: 'DELETE' as const,
       path: '/api/tables/:id' as const,
-      responses: {
-        204: z.void(),
-        404: errorSchemas.notFound,
-      },
+      responses: { 204: z.void(), 404: errorSchemas.notFound },
     },
   },
   reviews: {
     list: {
       method: 'GET' as const,
       path: '/api/reviews' as const,
-      responses: { 200: z.array(z.custom<typeof reviews.$inferSelect>()) },
+      responses: { 200: z.array(reviewShape) },
     },
     create: {
       method: 'POST' as const,
       path: '/api/reviews' as const,
       input: insertReviewSchema,
-      responses: {
-        201: z.custom<typeof reviews.$inferSelect>(),
-        400: errorSchemas.validation,
-      },
+      responses: { 201: reviewShape, 400: errorSchemas.validation },
     },
     updateReply: {
       method: 'PATCH' as const,
       path: '/api/reviews/:id/reply' as const,
       input: z.object({ reply: z.string().min(1) }),
-      responses: {
-        200: z.custom<typeof reviews.$inferSelect>(),
-        404: errorSchemas.notFound,
-      },
+      responses: { 200: reviewShape, 404: errorSchemas.notFound },
     },
   },
   notifications: {
     list: {
       method: 'GET' as const,
       path: '/api/notifications' as const,
-      responses: { 200: z.array(z.object({ id: z.number(), message: z.string(), isRead: z.boolean().nullable(), reviewId: z.number().nullable(), createdAt: z.string() })) },
+      responses: { 200: z.array(notificationShape) },
     },
     markRead: {
       method: 'POST' as const,
@@ -152,7 +164,24 @@ export const api = {
     getTopReviews: {
       method: 'GET' as const,
       path: '/api/print/top-reviews' as const,
-      responses: { 200: z.array(z.custom<typeof reviews.$inferSelect>()) },
+      responses: { 200: z.array(reviewShape) },
+    },
+  },
+  // Public routes - no auth required
+  public: {
+    getRestaurantSettings: {
+      method: 'GET' as const,
+      path: '/api/public/:restaurantId/settings' as const,
+      responses: {
+        200: z.object({ restaurantName: z.string(), googleReviewUrl: z.string() }),
+        404: errorSchemas.notFound,
+      },
+    },
+    createReview: {
+      method: 'POST' as const,
+      path: '/api/public/:restaurantId/reviews' as const,
+      input: insertReviewSchema,
+      responses: { 201: reviewShape, 400: errorSchemas.validation, 404: errorSchemas.notFound },
     },
   },
 };
@@ -161,9 +190,7 @@ export function buildUrl(path: string, params?: Record<string, string | number>)
   let url = path;
   if (params) {
     Object.entries(params).forEach(([key, value]) => {
-      if (url.includes(`:${key}`)) {
-        url = url.replace(`:${key}`, String(value));
-      }
+      if (url.includes(`:${key}`)) url = url.replace(`:${key}`, String(value));
     });
   }
   return url;
@@ -174,4 +201,6 @@ export type SettingsResponse = z.infer<typeof api.settings.get.responses[200]>;
 export type TableListResponse = z.infer<typeof api.tables.list.responses[200]>;
 export type ReviewListResponse = z.infer<typeof api.reviews.list.responses[200]>;
 export type ReviewCreateInput = z.infer<typeof api.reviews.create.input>;
+export type TableCreateInput = z.infer<typeof api.tables.create.input>;
+export type SettingsUpdateInput = z.infer<typeof api.settings.update.input>;
 export type AuthUser = z.infer<typeof api.auth.me.responses[200]>;
