@@ -1,10 +1,18 @@
-import { pgTable, text, serial, integer, boolean, timestamp } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+import { pgTable, text, varchar, serial, integer, boolean, timestamp } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
+
+export const users = pgTable("users", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  username: text("username").notNull().unique(),
+  password: text("password").notNull(),
+});
 
 export const settings = pgTable("settings", {
   id: serial("id").primaryKey(),
   googleReviewUrl: text("google_review_url").notNull().default(""),
+  restaurantName: text("restaurant_name").notNull().default("My Restaurant"),
 });
 
 export const tables = pgTable("tables", {
@@ -34,17 +42,32 @@ export const campaigns = pgTable("campaigns", {
   sentAt: timestamp("sent_at").defaultNow().notNull(),
 });
 
+export const notifications = pgTable("notifications", {
+  id: serial("id").primaryKey(),
+  message: text("message").notNull(),
+  isRead: boolean("is_read").default(false),
+  reviewId: integer("review_id").references(() => reviews.id),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+// Schemas
+export const insertUserSchema = createInsertSchema(users).pick({ username: true, password: true });
 export const insertSettingsSchema = createInsertSchema(settings).omit({ id: true });
 export const insertTableSchema = createInsertSchema(tables).omit({ id: true });
 export const insertReviewSchema = createInsertSchema(reviews).omit({ id: true, createdAt: true, reply: true });
 export const insertCustomerSchema = createInsertSchema(customers).omit({ id: true, createdAt: true });
 export const insertCampaignSchema = createInsertSchema(campaigns).omit({ id: true, sentAt: true });
+export const insertNotificationSchema = createInsertSchema(notifications).omit({ id: true, createdAt: true });
 
+// Types
+export type User = typeof users.$inferSelect;
+export type InsertUser = z.infer<typeof insertUserSchema>;
 export type Settings = typeof settings.$inferSelect;
 export type Table = typeof tables.$inferSelect;
 export type Review = typeof reviews.$inferSelect;
 export type Customer = typeof customers.$inferSelect;
 export type Campaign = typeof campaigns.$inferSelect;
+export type Notification = typeof notifications.$inferSelect;
 
 export type InsertSettings = z.infer<typeof insertSettingsSchema>;
 export type InsertTable = z.infer<typeof insertTableSchema>;
@@ -52,9 +75,11 @@ export type InsertReview = z.infer<typeof insertReviewSchema>;
 export type InsertCustomer = z.infer<typeof insertCustomerSchema>;
 export type InsertCampaign = z.infer<typeof insertCampaignSchema>;
 
+// Request/Response types
 export type UpdateSettingsRequest = Partial<InsertSettings>;
 export type CreateReviewRequest = InsertReview;
 export type CreateTableRequest = InsertTable;
+export type UpdateReplyRequest = { reply: string };
 
 export interface DashboardStats {
   totalReviews: number;
@@ -62,6 +87,7 @@ export interface DashboardStats {
   campaignsSent: number;
   averageRating: number;
   reputationScore: number;
+  positiveRatio: number;
 }
 
 export interface KeywordInsights {
@@ -72,6 +98,12 @@ export interface KeywordInsights {
 export interface ReviewTrend {
   day: string;
   count: number;
+  avgRating: number;
+}
+
+export interface RatingDistribution {
+  rating: number;
+  count: number;
 }
 
 export interface DashboardData {
@@ -79,4 +111,5 @@ export interface DashboardData {
   keywordInsights: KeywordInsights;
   suggestions: string[];
   trends: ReviewTrend[];
+  ratingDistribution: RatingDistribution[];
 }

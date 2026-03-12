@@ -1,20 +1,51 @@
 import { z } from 'zod';
-import { insertReviewSchema, insertSettingsSchema, insertTableSchema, settings, tables, reviews } from './schema';
+import { insertReviewSchema, insertSettingsSchema, insertTableSchema, settings, tables, reviews, users } from './schema';
 
 export const errorSchemas = {
   validation: z.object({
     message: z.string(),
     field: z.string().optional(),
   }),
-  notFound: z.object({
-    message: z.string(),
-  }),
-  internal: z.object({
-    message: z.string(),
-  }),
+  notFound: z.object({ message: z.string() }),
+  internal: z.object({ message: z.string() }),
+  unauthorized: z.object({ message: z.string() }),
 };
 
 export const api = {
+  auth: {
+    me: {
+      method: 'GET' as const,
+      path: '/api/auth/me' as const,
+      responses: {
+        200: z.object({ id: z.string(), username: z.string() }).nullable(),
+      },
+    },
+    login: {
+      method: 'POST' as const,
+      path: '/api/auth/login' as const,
+      input: z.object({ username: z.string().min(1), password: z.string().min(1) }),
+      responses: {
+        200: z.object({ id: z.string(), username: z.string() }),
+        401: errorSchemas.unauthorized,
+      },
+    },
+    signup: {
+      method: 'POST' as const,
+      path: '/api/auth/signup' as const,
+      input: z.object({ username: z.string().min(3), password: z.string().min(6) }),
+      responses: {
+        201: z.object({ id: z.string(), username: z.string() }),
+        400: errorSchemas.validation,
+      },
+    },
+    logout: {
+      method: 'POST' as const,
+      path: '/api/auth/logout' as const,
+      responses: {
+        200: z.object({ message: z.string() }),
+      },
+    },
+  },
   dashboard: {
     get: {
       method: 'GET' as const,
@@ -27,13 +58,15 @@ export const api = {
             campaignsSent: z.number(),
             averageRating: z.number(),
             reputationScore: z.number(),
+            positiveRatio: z.number(),
           }),
           keywordInsights: z.object({
             positive: z.array(z.object({ keyword: z.string(), count: z.number() })),
             negative: z.array(z.object({ keyword: z.string(), count: z.number() })),
           }),
           suggestions: z.array(z.string()),
-          trends: z.array(z.object({ day: z.string(), count: z.number() })),
+          trends: z.array(z.object({ day: z.string(), count: z.number(), avgRating: z.number() })),
+          ratingDistribution: z.array(z.object({ rating: z.number(), count: z.number() })),
         }),
       },
     },
@@ -42,9 +75,7 @@ export const api = {
     get: {
       method: 'GET' as const,
       path: '/api/settings' as const,
-      responses: {
-        200: z.custom<typeof settings.$inferSelect>(),
-      },
+      responses: { 200: z.custom<typeof settings.$inferSelect>() },
     },
     update: {
       method: 'PUT' as const,
@@ -60,9 +91,7 @@ export const api = {
     list: {
       method: 'GET' as const,
       path: '/api/tables' as const,
-      responses: {
-        200: z.array(z.custom<typeof tables.$inferSelect>()),
-      },
+      responses: { 200: z.array(z.custom<typeof tables.$inferSelect>()) },
     },
     create: {
       method: 'POST' as const,
@@ -86,9 +115,7 @@ export const api = {
     list: {
       method: 'GET' as const,
       path: '/api/reviews' as const,
-      responses: {
-        200: z.array(z.custom<typeof reviews.$inferSelect>()),
-      },
+      responses: { 200: z.array(z.custom<typeof reviews.$inferSelect>()) },
     },
     create: {
       method: 'POST' as const,
@@ -99,16 +126,35 @@ export const api = {
         400: errorSchemas.validation,
       },
     },
+    updateReply: {
+      method: 'PATCH' as const,
+      path: '/api/reviews/:id/reply' as const,
+      input: z.object({ reply: z.string().min(1) }),
+      responses: {
+        200: z.custom<typeof reviews.$inferSelect>(),
+        404: errorSchemas.notFound,
+      },
+    },
+  },
+  notifications: {
+    list: {
+      method: 'GET' as const,
+      path: '/api/notifications' as const,
+      responses: { 200: z.array(z.object({ id: z.number(), message: z.string(), isRead: z.boolean().nullable(), reviewId: z.number().nullable(), createdAt: z.string() })) },
+    },
+    markRead: {
+      method: 'POST' as const,
+      path: '/api/notifications/read-all' as const,
+      responses: { 200: z.object({ message: z.string() }) },
+    },
   },
   printing: {
     getTopReviews: {
       method: 'GET' as const,
       path: '/api/print/top-reviews' as const,
-      responses: {
-        200: z.array(z.custom<typeof reviews.$inferSelect>()),
-      },
+      responses: { 200: z.array(z.custom<typeof reviews.$inferSelect>()) },
     },
-  }
+  },
 };
 
 export function buildUrl(path: string, params?: Record<string, string | number>): string {
@@ -125,8 +171,7 @@ export function buildUrl(path: string, params?: Record<string, string | number>)
 
 export type DashboardResponse = z.infer<typeof api.dashboard.get.responses[200]>;
 export type SettingsResponse = z.infer<typeof api.settings.get.responses[200]>;
-export type SettingsUpdateInput = z.infer<typeof api.settings.update.input>;
 export type TableListResponse = z.infer<typeof api.tables.list.responses[200]>;
-export type TableCreateInput = z.infer<typeof api.tables.create.input>;
 export type ReviewListResponse = z.infer<typeof api.reviews.list.responses[200]>;
 export type ReviewCreateInput = z.infer<typeof api.reviews.create.input>;
+export type AuthUser = z.infer<typeof api.auth.me.responses[200]>;

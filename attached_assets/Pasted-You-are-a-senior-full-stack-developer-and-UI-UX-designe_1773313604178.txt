@@ -1,0 +1,85 @@
+You are a senior full-stack developer and UI/UX designer.
+
+Your task is to build and enhance my project professionally.
+
+Project Name: Meta Automation Menu
+
+This project is a SaaS digital menu and restaurant automation system designed to streamline customer experiences and empower restaurant owners.
+
+Core System Requirements:
+
+- Build a complete authentication system including Login, Signup, Logout, and persistent session management so users remain logged in securely.
+
+- Create a professional SaaS admin dashboard for restaurant owners.
+
+Dashboard Features:
+
+- Display total ratings
+- Average star rating
+- Weekly statistics
+- Review activity timeline
+- Review analytics
+
+Review Management:
+
+- View customer reviews
+- Filter reviews by star rating
+- Manage and respond to reviews
+- Provide smart AI-generated reply suggestions such as:
+  “Thank you for your wonderful feedback”
+  “We’re happy you enjoyed your experience”
+
+QR Code Review System:
+
+- Each restaurant table must have a unique QR code.
+
+- When a customer scans the QR code, they must be taken directly to a **Review Page**, NOT the admin dashboard.
+
+- The admin dashboard is strictly accessible only to the restaurant owner.
+
+- Customers submit their rating and feedback through the review page.
+
+- When a new review is submitted, it must instantly appear in the restaurant owner's dashboard.
+
+Google Review Flow:
+
+- If the customer leaves a positive rating (4 or 5 stars), automatically redirect the customer to the restaurant’s Google review page to publish their public review.
+
+Automation System:
+
+- Notify the restaurant owner when a new review is received.
+- Suggest smart AI reply recommendations automatically.
+- Generate a daily restaurant reputation summary.
+
+Navigation & UI/UX:
+
+- The dashboard must support seamless navigation.
+- The dashboard layout should remain persistent while navigating between:
+
+Reviews  
+QR Codes  
+Analytics  
+Settings  
+
+- Navigation must happen without full page reloads.
+
+User-Centered Experience (Inside the App):
+
+Inside the application, include a short introductory section explaining the platform to restaurant owners. The text should clearly describe how the QR code system works, how reviews are collected, how the dashboard provides analytics, and how the automation helps restaurants manage their reputation and customer feedback easily.
+
+AI Review Reply System (Important):
+
+The AI-powered responses must be implemented **without using any external API** such as ChatGPT or Google AI.
+
+Instead, build an internal smart response system based on:
+
+- keyword detection
+- sentiment recognition
+- predefined response templates
+- restaurant-friendly professional reply patterns
+
+The system should automatically suggest appropriate responses based on the customer's review content.
+
+Final Goal:
+
+Meta Automation Menu should become a modern, scalable SaaS platform that helps restaurants collect feedback, manage their reputation, respond to customers faster, and improve their service using smart automation tools.
