@@ -1,0 +1,275 @@
+Upgrade and finalize the SaaS platform and rename the system to:
+
+MetaServe Automation
+
+Goal:
+Build a professional restaurant automation and feedback platform that helps restaurants collect customer reviews through QR codes, analyze feedback automatically, improve service quality, and increase positive Google reviews.
+
+The platform must be stable, automated, scalable, and support multiple restaurants.
+
+------------------------------------
+
+1. Platform Branding
+
+Rename the entire platform to:
+
+MetaServe Automation
+
+Apply the new name to:
+
+- Dashboard title
+- Login page
+- Signup page
+- Navigation bar
+- Footer
+- Browser page title
+- System settings
+
+Display the system name clearly in the dashboard header:
+
+MetaServe Automation
+
+Add a subtitle under the title:
+
+Restaurant Review & Feedback Automation System
+
+------------------------------------
+
+2. System Description
+
+Update the platform description to:
+
+"MetaServe Automation is a smart restaurant automation system designed to help restaurants collect customer feedback, analyze reviews, improve service quality, and increase positive Google reviews automatically."
+
+------------------------------------
+
+3. Multi-Restaurant Management
+
+Allow one account to manage multiple restaurants.
+
+Each restaurant must have:
+
+- Its own tables
+- Its own QR codes
+- Its own customer reviews
+- Its own analytics dashboard
+
+Add a restaurant switcher so the owner can easily switch between restaurants.
+
+------------------------------------
+
+4. Table QR Code System
+
+Allow restaurant owners to:
+
+- Add tables
+- Assign numbers to tables
+- Generate a unique QR code for each table
+
+Customers scan the QR code to submit feedback.
+
+------------------------------------
+
+5. Review Request Interface
+
+When a customer scans the QR code open a simple mobile-friendly page asking:
+
+"How was your experience today?"
+
+Display a star rating system from 1 to 5 stars.
+
+------------------------------------
+
+6. Smart Review Routing
+
+Customer flow:
+
+Step 1:
+Customer selects a rating.
+
+Step 2:
+If the rating is 4 or 5 stars show a message:
+
+"We're happy you enjoyed your visit!"
+
+Display a button:
+
+"Leave a Google Review"
+
+Redirect the customer to the restaurant's Google review page.
+
+Step 3:
+If the rating is 1, 2, or 3 stars:
+
+Show a private feedback form.
+
+Allow the customer to write a comment explaining the issue.
+
+This feedback must remain private and only visible inside the system dashboard.
+
+------------------------------------
+
+7. Automatic Review Collection
+
+Each submitted review must automatically save:
+
+- Star rating
+- Comment
+- Table number
+- Restaurant
+- Date and time
+
+------------------------------------
+
+8. Review Analysis (WITHOUT API)
+
+Implement keyword-based sentiment analysis.
+
+Positive keywords:
+good, great, amazing, delicious, excellent, perfect, friendly, fast, clean
+
+Negative keywords:
+bad, slow, dirty, terrible, rude, cold, late, poor, awful
+
+Mixed indicators:
+but, however
+
+For each review:
+
+Detect sentiment:
+Positive / Negative / Mixed
+
+Extract important keywords.
+
+Generate a short suggestion for the restaurant owner.
+
+Example:
+
+Review:
+"The food was great but the service was slow."
+
+Result:
+
+Sentiment: Mixed  
+Keywords: food, service, slow  
+Suggestion: Improve service speed.
+
+------------------------------------
+
+9. Smart Review Insights
+
+Automatically generate insights based on all reviews.
+
+Example:
+
+Top Complaints:
+- Slow service
+- Cold food
+
+Top Positive Mentions:
+- Friendly staff
+- Delicious food
+
+System suggestion:
+Improve service speed during busy hours.
+
+------------------------------------
+
+10. Dashboard Analytics
+
+Create a professional analytics dashboard showing:
+
+- Total reviews
+- Average rating
+- Positive reviews
+- Negative reviews
+- Weekly review activity
+- Percentage of 4–5 star ratings
+- Most common keywords
+- Insights summary
+
+------------------------------------
+
+11. Review Alert System
+
+If a new review with 1 or 2 stars is submitted show a dashboard alert:
+
+"New negative review received."
+
+------------------------------------
+
+12. Full Automation
+
+After every review submission automatically:
+
+- Save the review
+- Analyze sentiment
+- Extract keywords
+- Update analytics
+- Update insights
+- Update dashboard statistics
+
+------------------------------------
+
+13. Viral Marketing System
+
+At the bottom of the review page display:
+
+Powered by MetaServe Automation
+
+If someone clicks this text redirect them to a landing page explaining the platform and allowing restaurant owners to sign up.
+
+------------------------------------
+
+14. Landing Page
+
+Title:
+MetaServe Automation
+
+Subtitle:
+Smart Automation System for Restaurant Reviews and Customer Feedback.
+
+Features:
+
+- QR table review system
+- Smart review routing to Google
+- Customer feedback analysis
+- Review analytics dashboard
+- Multi-restaurant management
+- Automated insights and suggestions
+
+------------------------------------
+
+15. Test Data
+
+Generate at least 10 realistic test reviews with ratings from 1 to 5 stars.
+
+Example comments:
+
+- Food was amazing
+- Service was slow
+- Staff were friendly
+- Restaurant was clean
+- The food was delicious but the service was late
+
+------------------------------------
+
+16. Stability and UX
+
+Ensure:
+
+- Smooth automation
+- No bugs or errors
+- Fast dashboard loading
+- Clean professional interface
+- Mobile friendly design
+
+------------------------------------
+
+Final Goal:
+
+Build a complete SaaS platform called:
+
+MetaServe Automation
+
+A restaurant automation system that helps restaurants collect feedback, analyze reviews, improve service quality, and grow their online reputation automatically.
